@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Финальный квест: ОВР, кислоты и пластинки</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #eff6ff;
+    --teal: #0f766e;
+    --teal-soft: #f0fdfa;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #15803d;
+    --success-soft: #f0fdf4;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    font-size: clamp(13px, 1.12vw, 16px);
+    line-height: 1.35;
+  }
+
+  #app {
+    width: 100vw;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    flex: 0 0 auto;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    z-index: 10;
+  }
+
+  .nav-pill {
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: clamp(11px, 0.95vw, 13.5px);
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .nav-pill:hover { border-color: var(--primary); color: var(--primary); }
+  .nav-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .nav-pill.done { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+  .nav-pill.done.active { background: var(--teal); color: #fff; }
+
+  .workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .workspace.single-col {
+    grid-template-columns: 1fr;
+    place-items: center;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    flex: 0 0 auto;
+    padding: 9px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .lab-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 80%, #dbe4ef 80%, #cbd5e1 100%);
+    overflow: hidden;
+  }
+
+  canvas#labCanvas { width: 100%; height: 100%; display: block; }
+
+  .lab-log {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    font-size: clamp(12px, 1.02vw, 14.5px);
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .q-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .code-line {
+    border: 2px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: clamp(12.5px, 1.06vw, 14.5px);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.14s ease;
+    width: 100%;
+  }
+  .code-line:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+  .code-line.selected { border-color: var(--amber); background: var(--amber-soft); }
+  .code-line.is-error { border-color: var(--danger); background: var(--danger-soft); color: #991b1b; }
+  .code-line.is-ok { border-color: #94a3b8; background: #f1f5f9; color: #334155; }
+  .code-line.is-user-miss { border-color: var(--amber); background: var(--amber-soft); color: #92400e; }
+
+  .opt-btn {
+    border: 2px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: clamp(12.5px, 1.05vw, 14.5px);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.14s ease;
+    line-height: 1.25;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+  .opt-btn.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+  .opt-btn.correct { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+  .opt-btn.wrong { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+  .opt-letter {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: var(--text);
+    font-weight: 800;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .opt-btn.selected .opt-letter { background: var(--primary); color: #fff; }
+  .opt-btn.correct .opt-letter { background: var(--success); color: #fff; }
+  .opt-btn.wrong .opt-letter { background: var(--danger); color: #fff; }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 15px;
+    font-size: clamp(12.5px, 1.05vw, 14.5px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-teal:hover:not(:disabled) { background: #115e59; }
+  .btn-amber { background: var(--amber); color: #fff; }
+  .btn-amber:hover:not(:disabled) { background: #b45309; }
+  .btn-outline { background: #fff; color: var(--text); border: 2px solid var(--border); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+
+  .num-input {
+    width: 118px;
+    padding: 7px 10px;
+    font-size: clamp(14px, 1.15vw, 16px);
+    font-weight: 800;
+    border: 2px solid var(--primary);
+    border-radius: 8px;
+    color: var(--primary);
+    background: #fff;
+    outline: none;
+    text-align: center;
+  }
+  .num-input.ok { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+  .num-input.err { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+  .el-card {
+    border: 2px solid var(--border);
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .el-card:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+  .el-card.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .el-card.correct { border-color: var(--success); background: var(--success-soft); }
+  .el-card.wrong { border-color: var(--danger); background: var(--danger-soft); }
+
+  .scratch-wrap {
+    flex: 1 1 auto;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .scratch-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 8px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .scratch-tab {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .scratch-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .scratch-text {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 86px;
+    border: none;
+    outline: none;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    resize: none;
+    background: #fff;
+    color: var(--text);
+  }
+  .scratch-canvas-box {
+    flex: 1 1 auto;
+    min-height: 92px;
+    position: relative;
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(to right, rgba(148,163,184,0.2) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148,163,184,0.2) 1px, transparent 1px);
+    background-size: 18px 18px;
+    touch-action: none;
+  }
+  #drawCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #94a3b8;
+    cursor: pointer;
+  }
+  .color-dot.active { box-shadow: 0 0 0 2px #1d4ed8; }
+
+  @media (max-width: 859px) {
+    .brand { display: none; }
+    .workspace {
+      grid-template-columns: 1fr;
+      grid-template-rows: 36% 64%;
+      padding: 6px;
+      gap: 6px;
+    }
+    .topbar { padding: 6px 8px; }
+    .nav-pill { padding: 4px 7px; font-size: 11px; }
+    .lab-log { min-height: 36px; padding: 5px 8px; font-size: 11px; }
+    .q-body { padding: 8px 10px; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand font-extrabold text-blue-700 whitespace-nowrap">🔬 Квест: ОВР • Кислоты • Пластинки</div>
+    <nav class="flex gap-1.5 items-center flex-nowrap" id="navPills">
+      <button class="nav-pill" data-block="1">1. Диагност</button>
+      <button class="nav-pill" data-block="2">2. Синтез</button>
+      <button class="nav-pill" data-block="3">3. Парадоксы</button>
+      <button class="nav-pill" data-block="4">4. Детектив</button>
+    </nav>
+    <div class="flex items-center gap-2 whitespace-nowrap">
+      <span class="bg-amber-50 text-amber-700 border border-amber-300 font-bold text-xs sm:text-sm px-3 py-1 rounded-full" id="scoreBadge">Баллы: 0</span>
+    </div>
+  </header>
+  <main class="workspace single-col" id="workspace"></main>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const LETTERS = ['А', 'Б', 'В', 'Г'];
+
+  const state = {
+    screen: 'start',
+    currentBlock: 1,
+    scores: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    maxScores: { 1: 5, 2: 4, 3: 4, 4: 3 },
+    completed: { 1: false, 2: false, 3: false, 4: false },
+
+    // Block 1: Diagnostic (find the wrong line + explain)
+    b1Idx: 0,
+    b1SelLine: null,
+    b1SelReason: null,
+    b1Checked: false,
+    b1ShufReasons: [],
+
+    // Block 2: Synthesis Constructor (choose reagent + conc + temp)
+    b2Idx: 0,
+    b2Reagent: null,
+    b2Conc: null,
+    b2Temp: null,
+    b2RunResult: null,
+    b2Solved: false,
+
+    // Block 3: Paradoxes (compare / predict)
+    b3Idx: 0,
+    b3Sel: null,
+    b3Checked: false,
+    b3ShufOpts: [],
+
+    // Block 4: Free Detective (no step-by-step rails)
+    b4Idx: 0,
+    b4Dir: null, // 'up' | 'down'
+    b4Input: '',
+    b4El: null,
+    b4CalcOpen: false,
+    b4CalcExpr: '',
+    b4CalcRes: '',
+    b4Checked: false,
+    b4Ok: false,
+    b4Msg: '',
+    b4ScratchMode: 'text', // 'text' | 'draw'
+    b4Notes: ['', '', ''],
+    b4DrawColor: '#1e293b',
+    b4DrawTool: 'pen'
+  };
+
+  /* =========================================================
+     BLOCK 1: ЛОВУШКА ДИАГНОСТА (5 ДЕЛ)
+     ========================================================= */
+  const B1_CASES = [
+    {
+      title: 'Дело №1. Растворение железа',
+      intro: 'Ученик решил задачу на реакцию железа с соляной кислотой. Найдите <b>строку с химической ошибкой</b>:',
+      lines: [
+        '1) Железо стоит в ряду напряжений до водорода — реакция с HCl пойдет.',
+        '2) 2Fe(тв) + 6HCl(р-р) → 2FeCl₃(р-р) + 3H₂(г).',
+        '3) Окислителем в этой реакции является ион H⁺, восстановителем — Fe.',
+        '4) Раствор приобретает бледно-зеленый оттенок, выделяется бесцветный газ.'
+      ],
+      errIdx: 1,
+      reasons: [
+        { id: 'ok', text: 'С HCl железо окисляется только до Fe²⁺ (FeCl₂), а не до Fe³⁺.' },
+        { id: 'w1', text: 'Железо не реагирует с HCl из-за пассивации.' },
+        { id: 'w2', text: 'Окислителем в соляной кислоте является ион Cl⁻.' }
+      ],
+      log: 'Проверка опытом: Fe + HCl дает бледно-зеленый раствор FeCl₂ и газ H₂ (Fe³⁺ не образуется).',
+      sim: { metal: 'Fe', solStart: [235,245,255,0.45], solEnd: [185,238,200,0.75], bubbles: 'colorless', gasCloud: 'none', burner: false, dissolve: true }
+    },
+    {
+      title: 'Дело №2. Алюминий в кислоте',
+      intro: 'Ученик описал опыт с холодной концентрированной HNO₃. Найдите <b>строку с ошибкой</b>:',
+      lines: [
+        '1) Алюминий — очень активный металл, поэтому реакция идет бурно.',
+        '2) Концентрированная азотная кислота — сильный окислитель (за счет NO₃⁻).',
+        '3) В холодной конц. HNO₃ выделение газа H₂ не происходит.',
+        '4) При нагревании эта кислота разрушает защитную пленку.'
+      ],
+      errIdx: 0,
+      reasons: [
+        { id: 'ok', text: 'Холодная конц. HNO₃ пассивирует Al — образуется оксидная пленка, и реакция встает.' },
+        { id: 'w1', text: 'В конц. HNO₃ всегда выделяется водород H₂.' },
+        { id: 'w2', text: 'Нагревание не влияет на пассивацию алюминия.' }
+      ],
+      log: 'Проверка опытом: в холодной конц. HNO₃ гранула Al мгновенно покрывается оксидной пленкой — пузырьки пропадают.',
+      sim: { metal: 'Al', solStart: [240,246,255,0.45], solEnd: [240,246,255,0.45], bubbles: 'passivate', gasCloud: 'none', burner: false, dissolve: false }
+    },
+    {
+      title: 'Дело №3. Пластинка в растворе AgNO₃',
+      intro: 'Ученик решал задачу про медную пластинку в 150,0 г раствора AgNO₃. Масса пластинки <b>увеличилась на 3,044 г</b>. Найдите <b>строку с ошибкой</b>:',
+      lines: [
+        '1) Cu(тв) + 2AgNO₃(р-р) → Cu(NO₃)₂(р-р) + 2Ag(тв).',
+        '2) На 1 моль Cu (63,55 г) оседает 2 моль Ag (215,74 г), ΔM = 152,19 г/моль.',
+        '3) n(Cu) = Δm / ΔM = 3,044 / 152,19 = 0,0200 моль.',
+        '4) Масса конечного раствора: m = 150,0 + 3,044 = 153,04 г.'
+      ],
+      errIdx: 3,
+      reasons: [
+        { id: 'ok', text: 'Пластинка ПОТЯЖЕЛЕЛА на 3,044 г, значит, раствор ПОЛЕГЧАЛ: 150,0 − 3,044 = 146,96 г!' },
+        { id: 'w1', text: 'На 1 моль Cu оседает только 1 моль Ag, а не 2.' },
+        { id: 'w2', text: 'Медь не вытесняет серебро из раствора нитрата.' }
+      ],
+      log: 'Весы доказывают: если на пластинку перешло +3,044 г, то из раствора ушло −3,044 г (146,96 г).',
+      simMode: 'plate',
+      plateSim: { plateName: 'Cu', plateCol: '#c2592b', coatCol: '#e2e8f0', solStart: [235,245,255,0.45], solEnd: [59,130,246,0.68], plateInit: 40.00, plateFinal: 43.044, solInit: 150.00, solFinal: 146.956 }
+    },
+    {
+      title: 'Дело №4. Медь в серной кислоте',
+      intro: 'Ученик описал опыт с медью и <b>разбавленной H₂SO₄</b>. Найдите <b>строку с ошибкой</b>:',
+      lines: [
+        '1) В разбавленной H₂SO₄ окислителем является ион H⁺.',
+        '2) Медь стоит в ряду напряжений после водорода.',
+        '3) Cu(тв) + H₂SO₄(разб.) → CuSO₄(р-р) + H₂(г).',
+        '4) Для реакции с медью нужна концентрированная H₂SO₄ (>92 %).'
+      ],
+      errIdx: 2,
+      reasons: [
+        { id: 'ok', text: 'Медь не вытесняет водород из разбавленной H₂SO₄ — реакция не идет.' },
+        { id: 'w1', text: 'В разбавленной H₂SO₄ с медью выделяется газ SO₂.' },
+        { id: 'w2', text: 'Медь стоит в ряду напряжений до водорода.' }
+      ],
+      log: 'Проверка опытом: медь в разбавленной H₂SO₄ лежит на дне без изменений, пузырьков газа нет.',
+      sim: { metal: 'Cu', solStart: [235,245,255,0.45], solEnd: [235,245,255,0.45], bubbles: 'none', gasCloud: 'none', burner: false, dissolve: false }
+    },
+    {
+      title: 'Дело №5. Растворение осадка Ag₃PO₄',
+      intro: 'Ученик записал реакцию желтого осадка Ag₃PO₄ с раствором HNO₃. Найдите <b>строку с ошибкой</b>:',
+      lines: [
+        '1) Ag₃PO₄(тв) + 3HNO₃(р-р) → 3AgNO₃(р-р) + H₃PO₄(р-р).',
+        '2) При растворении осадка выделяется бурый газ NO₂.',
+        '3) Эта реакция относится к реакциям обмена.',
+        '4) Степени окисления всех элементов остаются неизменными.'
+      ],
+      errIdx: 1,
+      reasons: [
+        { id: 'ok', text: 'Это реакция обмена: степени окисления не меняются, поэтому NO₂ не выделяется.' },
+        { id: 'w1', text: 'Фосфат серебра не растворяется в азотной кислоте.' },
+        { id: 'w2', text: 'При этой реакции всегда выделяется водород H₂.' }
+      ],
+      log: 'Проверка опытом: желтый осадок Ag₃PO₄ растворяется в HNO₃ абсолютно без выделения газа.',
+      sim: { metal: 'Ag', solStart: [235,245,255,0.45], solEnd: [235,245,255,0.48], bubbles: 'none', gasCloud: 'none', burner: false, dissolve: true }
+    }
+  ];
+
+  /* =========================================================
+     BLOCK 2: СИНТЕЗ-КОНСТРУКТОР (4 МИССИИ)
+     ========================================================= */
+  const B2_MISSIONS = [
+    {
+      title: 'Миссия 1. Получить чистый NO (без NO₂)',
+      goal: 'В пробирке лежит серебро (Ag). Подберите <b>реагент, концентрацию и температуру</b>, чтобы получить бесцветный газ NO (буреющий у края пробирки), без густого бурого NO₂.',
+      metal: 'Ag',
+      evaluate: (r, c, t) => {
+        if (r === 'hcl') return { ok: false, msg: 'Серебро стоит после водорода и не реагирует с HCl!', sim: { metal: 'Ag', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.45], bubbles:'none', gasCloud:'none', burner:t==='hot', dissolve:false } };
+        if (r === 'h2so4' && c === 'dil') return { ok: false, msg: 'Разбавленная H₂SO₄ не реагирует с серебром!', sim: { metal: 'Ag', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.45], bubbles:'none', gasCloud:'none', burner:t==='hot', dissolve:false } };
+        if (r === 'h2so4' && c === 'conc') return { ok: false, msg: 'Выделится газ SO₂, а не NO! Нужна азотная кислота.', sim: { metal: 'Ag', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.5], bubbles:'colorless', gasCloud:'haze', burner:t==='hot', dissolve:true } };
+        if (r === 'hno3' && c === 'conc') return { ok: false, msg: 'Концентрированная HNO₃ дала густой бурый NO₂ вместо NO!', sim: { metal: 'Ag', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.55], bubbles:'brown', gasCloud:'dense_brown', burner:t==='hot', dissolve:true } };
+        return { ok: true, msg: 'Идеально! Разбавленная HNO₃ с серебром дает бесцветный NO (слегка буреет у горлышка).', sim: { metal: 'Ag', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.52], bubbles:'colorless', gasCloud:'mouth_brown', burner:t==='hot', dissolve:true } };
+      }
+    },
+    {
+      title: 'Миссия 2. Получить FeCl₂ без примесей',
+      goal: 'В пробирке лежит железо (Fe). Выберите условия, чтобы получить <b>бледно-зеленый раствор хлорида железа(II) — FeCl₂</b> (без пассивации и без окисления до Fe³⁺).',
+      metal: 'Fe',
+      evaluate: (r, c, t) => {
+        if (r === 'hno3' && c === 'conc' && t === 'cold') return { ok: false, msg: 'Провал: холодная конц. HNO₃ пассивировала железо!', sim: { metal: 'Fe', solStart:[240,246,255,0.45], solEnd:[240,246,255,0.45], bubbles:'passivate', gasCloud:'none', burner:false, dissolve:false } };
+        if (r === 'hno3') return { ok: false, msg: 'Провал: HNO₃ окислила железо до Fe³⁺ (нитрат), а не до FeCl₂!', sim: { metal: 'Fe', solStart:[235,245,255,0.45], solEnd:[217,119,6,0.45], bubbles:'brown', gasCloud:'dense_brown', burner:t==='hot', dissolve:true } };
+        if (r === 'h2so4') return { ok: false, msg: 'Получится сульфат железа, а не хлорид (FeCl₂)!', sim: { metal: 'Fe', solStart:[235,245,255,0.45], solEnd:[185,238,200,0.72], bubbles:'colorless', gasCloud:'none', burner:t==='hot', dissolve:true } };
+        return { ok: true, msg: 'Миссия выполнена! Железо в HCl дает чистый бледно-зеленый раствор FeCl₂ и газ H₂.', sim: { metal: 'Fe', solStart:[235,245,255,0.45], solEnd:[185,238,200,0.78], bubbles:'colorless', gasCloud:'none', burner:t==='hot', dissolve:true } };
+      }
+    },
+    {
+      title: 'Миссия 3. Получить CuSO₄ и газ SO₂',
+      goal: 'В пробирке лежит медь (Cu). Подберите <b>реагент, концентрацию и температуру</b>, чтобы получить голубой раствор CuSO₄ и газ SO₂.',
+      metal: 'Cu',
+      evaluate: (r, c, t) => {
+        if (r === 'hcl') return { ok: false, msg: 'Медь не реагирует с соляной кислотой (стоит после H)!', sim: { metal: 'Cu', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.45], bubbles:'none', gasCloud:'none', burner:t==='hot', dissolve:false } };
+        if (r === 'hno3') return { ok: false, msg: 'С HNO₃ получится нитрат меди и оксиды азота, а не CuSO₄ и SO₂!', sim: { metal: 'Cu', solStart:[235,245,255,0.45], solEnd:[20,160,155,0.8], bubbles:'brown', gasCloud:'dense_brown', burner:t==='hot', dissolve:true } };
+        if (r === 'h2so4' && c === 'dil') return { ok: false, msg: 'Разбавленная H₂SO₄ не реагирует с медью!', sim: { metal: 'Cu', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.45], bubbles:'none', gasCloud:'none', burner:t==='hot', dissolve:false } };
+        if (r === 'h2so4' && c === 'conc' && t === 'cold') return { ok: false, msg: 'На холоде реакция почти не идет — включите нагревание (t°)!', sim: { metal: 'Cu', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.45], bubbles:'none', gasCloud:'none', burner:false, dissolve:false } };
+        return { ok: true, msg: 'Отлично! Горячая конц. H₂SO₄ окисляет медь до CuSO₄ (голубой р-р) с выделением SO₂.', sim: { metal: 'Cu', solStart:[235,245,255,0.45], solEnd:[59,130,246,0.72], bubbles:'colorless', gasCloud:'none', burner:true, dissolve:true } };
+      }
+    },
+    {
+      title: 'Миссия 4. Разрушить пассивацию Al и получить NO₂',
+      goal: 'В пробирке лежит алюминий (Al). Выберите условия, при которых <b>не будет пассивации</b> и выделится густой бурый газ NO₂.',
+      metal: 'Al',
+      evaluate: (r, c, t) => {
+        if (r === 'hno3' && c === 'conc' && t === 'cold') return { ok: false, msg: 'Холодная конц. HNO₃ пассивирует Al — реакция встала!', sim: { metal: 'Al', solStart:[240,246,255,0.45], solEnd:[240,246,255,0.45], bubbles:'passivate', gasCloud:'none', burner:false, dissolve:false } };
+        if (r === 'hno3' && c === 'dil') return { ok: false, msg: 'Разбавленная HNO₃ дает бесцветный NO (или N₂O/NH₄⁺), а не густой бурый NO₂!', sim: { metal: 'Al', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.5], bubbles:'colorless', gasCloud:'mouth_brown', burner:t==='hot', dissolve:true } };
+        if (r !== 'hno3') return { ok: false, msg: 'Без азотной кислоты бурый газ NO₂ не образуется!', sim: { metal: 'Al', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.5], bubbles:'colorless', gasCloud:'none', burner:t==='hot', dissolve:true } };
+        return { ok: true, msg: 'Верно! При нагревании конц. HNO₃ разрушает оксидную пленку Al и выделяется NO₂.', sim: { metal: 'Al', solStart:[235,245,255,0.45], solEnd:[235,245,255,0.55], bubbles:'brown', gasCloud:'dense_brown', burner:true, dissolve:true } };
+      }
+    }
+  ];
+
+  /* =========================================================
+     BLOCK 3: ПАРАДОКСЫ (4 ОПЫТА НА СРАВНЕНИЕ)
+     ========================================================= */
+  const B3_PARADOXES = [
+    {
+      title: 'Парадокс №1. Две пластинки в AgNO₃',
+      desc: 'В два стакана с раствором AgNO₃ опустили одинаковые по массе пластинки: <b>железную (Fe)</b> и <b>медную (Cu)</b>. Прореагировало одинаковое число моль соли (0,02 моль). <b>Какая пластинка потяжелеет сильнее?</b>',
+      correctId: 'fe',
+      opts: [
+        { id: 'fe', text: 'Железная (Fe) — так как M(Fe) < M(Cu), потеря массы меньше' },
+        { id: 'cu', text: 'Медная (Cu) — так как медь менее активна' },
+        { id: 'eq', text: 'Потяжелеют одинаково (осело одно и то же количество Ag)' }
+      ],
+      log: 'Опыт: Fe потеряло 0,56 г и получило 2,16 г Ag (Δm = +1,60 г). Cu потеряло 0,64 г (Δm = +1,52 г). Железная потяжелела сильнее!',
+      mode: 'paradox_plates'
+    },
+    {
+      title: 'Парадокс №2. Пассивация и HCl',
+      desc: 'Железную пластинку опустили в <b>холодную конц. HNO₃</b>, вынули, <b>не промывая</b>, и опустили в раствор <b>HCl</b>. Пойдет ли реакция в HCl?',
+      correctId: 'yes',
+      opts: [
+        { id: 'yes', text: 'Да — Cl⁻ и кислая среда HCl разрушат оксидную пленку, и выделится H₂' },
+        { id: 'no', text: 'Нет — оксидная пленка навсегда защитит железо от любых кислот' },
+        { id: 'no2', text: 'Выделится густой бурый газ NO₂' }
+      ],
+      log: 'Опыт: хлорид-ионы (Cl⁻) и кислая среда HCl пробивают тонкую оксидную пленку (Fe₂O₃ + 6HCl → 2FeCl₃ + 3H₂O), после чего железо реагирует с HCl с выделением H₂!',
+      sim: { metal: 'Fe', solStart: [235,245,255,0.45], solEnd: [185,238,200,0.72], bubbles: 'colorless', gasCloud: 'none', burner: false, dissolve: true, oxide: true }
+    },
+    {
+      title: 'Парадокс №3. Знак Δm для одной и той же пластинки',
+      desc: 'Одну цинковую пластинку (Zn) опустили в раствор <b>CuSO₄</b>, а вторую — в раствор <b>Pb(NO₃)₂</b>. В каком случае масса пластинки <b>уменьшится</b>, а в каком — <b>увеличится</b>? (M(Cu)=63,55; M(Zn)=65,38; M(Pb)=207,2)',
+      correctId: 'cu_down',
+      opts: [
+        { id: 'cu_down', text: 'В CuSO₄ уменьшится, в Pb(NO₃)₂ увеличится' },
+        { id: 'pb_down', text: 'В Pb(NO₃)₂ уменьшится, в CuSO₄ увеличится' },
+        { id: 'both_up', text: 'В обоих растворах пластинка потяжелеет' }
+      ],
+      log: 'Опыт: M(Cu) < M(Zn), поэтому в CuSO₄ пластинка легчает. M(Pb) > M(Zn), поэтому в Pb(NO₃)₂ она заметно тяжелеет!',
+      mode: 'paradox_plates'
+    },
+    {
+      title: 'Парадокс №4. Нагрев пассивированного алюминия',
+      desc: 'Гранула алюминия спокойно лежит на дне в <b>холодной концентрированной HNO₃</b> (пассивация). Затем под пробиркой зажигают горелку. Что произойдет?',
+      correctId: 'no2',
+      opts: [
+        { id: 'no2', text: 'Пленка разрушится, бурно выделится бурый газ NO₂' },
+        { id: 'h2', text: 'Начнется выделение водорода H₂' },
+        { id: 'still', text: 'Ничего не изменится — пассивация необратима' }
+      ],
+      log: 'Опыт: с горячей конц. HNO₃ алюминий бурно реагирует с выделением густого бурого газа NO₂!',
+      sim: { metal: 'Al', solStart: [240,246,255,0.45], solEnd: [240,246,255,0.55], bubbles: 'brown', gasCloud: 'dense_brown', burner: true, dissolve: true }
+    }
+  ];
+
+  /* =========================================================
+     BLOCK 4: ДЕТЕКТИВ БЕЗ ПОДСКАЗОК (3 СВОБОДНЫЕ ЗАДАЧИ)
+     ========================================================= */
+  const B4_DETECTIVE = [
+    {
+      title: 'Дело A. Свинцовая пластинка в Cu(NO₃)₂',
+      statement: 'Свинцовую пластинку (Pb, 50,00 г) опустили в <b>120,0 г</b> раствора Cu(NO₃)₂. После опыта масса пластинки <b>изменилась на 7,18 г</b>. Найдите <b>массовую долю Pb(NO₃)₂ (%)</b> в конечном растворе.',
+      eq: 'Pb(тв) + Cu(NO₃)₂(р-р) → Pb(NO₃)₂(р-р) + Cu(тв)',
+      masses: 'M(Pb)=207,2 | M(Cu)=63,55 | M(N)=14,01 | M(O)=16,00',
+      correctDir: 'down',
+      type: 'number',
+      answer: 13.02,
+      tol: 0.35,
+      unit: '%',
+      sim: { plateName: 'Pb', plateCol: '#64748b', coatCol: '#c2592b', solStart: [59,130,246,0.65], solEnd: [219,234,254,0.35], plateInit: 50.00, plateFinal: 42.82, solInit: 120.00, solFinal: 127.18 }
+    },
+    {
+      title: 'Дело B. Неизвестный металл X',
+      statement: 'Цинковую пластинку (Zn, 30,00 г) опустили в <b>80,0 г</b> раствора сульфата двухвалентного металла <b>XSO₄</b>. Масса пластинки <b>уменьшилась на 0,28 г</b>, а массовая доля ZnSO₄ составила <b>6,03 %</b>. Какой металл X был в растворе?',
+      eq: 'Zn(тв) + XSO₄(р-р) → ZnSO₄(р-р) + X(тв)',
+      masses: 'M(Zn)=65,38 | M(S)=32,06 | M(O)=16,00',
+      correctDir: 'down',
+      type: 'element',
+      correctEl: 'Fe',
+      elements: [
+        { sym: 'Fe', name: 'Железо', mass: '55,85' },
+        { sym: 'Ni', name: 'Никель', mass: '58,69' },
+        { sym: 'Cu', name: 'Медь', mass: '63,55' },
+        { sym: 'Sn', name: 'Олово', mass: '118,71' }
+      ],
+      sim: { plateName: 'Zn', plateCol: '#94a3b8', coatCol: '#64748b', solStart: [226,232,240,0.55], solEnd: [203,213,225,0.4], plateInit: 30.00, plateFinal: 29.72, solInit: 80.00, solFinal: 80.28 }
+    },
+    {
+      title: 'Дело C. Никелевая пластинка в AgNO₃',
+      statement: 'Никелевую пластинку (Ni, 40,00 г) опустили в <b>100,0 г</b> раствора AgNO₃. После опыта масса пластинки <b>изменилась на 3,14 г</b>. Найдите <b>массовую долю Ni(NO₃)₂ (%)</b> в конечном растворе.',
+      eq: 'Ni(тв) + 2AgNO₃(р-р) → Ni(NO₃)₂(р-р) + 2Ag(тв)',
+      masses: 'M(Ni)=58,69 | M(Ag)=107,87 | M(N)=14,01 | M(O)=16,00',
+      correctDir: 'up',
+      type: 'number',
+      answer: 3.77,
+      tol: 0.25,
+      unit: '%',
+      sim: { plateName: 'Ni', plateCol: '#94a3b8', coatCol: '#e2e8f0', solStart: [235,245,255,0.45], solEnd: [134,239,172,0.52], plateInit: 40.00, plateFinal: 43.14, solInit: 100.00, solFinal: 96.86 }
+    }
+  ];
+
+  /* =========================================================
+     CANVAS ENGINE
+     ========================================================= */
+  let canvas = null, ctx = null, animId = null;
+  const anim = { mode: 'tube1', t: 0, running: false, prog: 0, sim: null, plateSim: null };
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
+
+  function startLoop() {
+    if (animId) cancelAnimationFrame(animId);
+    function tick() {
+      animId = requestAnimationFrame(tick);
+      if (!canvas || !ctx) return;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (w < 10 || h < 10) return;
+      anim.t += 0.016;
+      if (anim.running && anim.prog < 1) anim.prog = Math.min(1, anim.prog + 0.01);
+      ctx.clearRect(0, 0, w, h);
+
+      if (anim.mode === 'tube1') drawTube1(w, h);
+      else if (anim.mode === 'plate') drawPlateLab(w, h);
+      else if (anim.mode === 'paradox_plates') drawParadoxPlates(w, h);
+    }
+    tick();
+  }
+
+  function drawBurner(cx, bottomY, active) {
+    // Shadow
+    ctx.fillStyle = 'rgba(15,23,42,0.16)';
+    ctx.beginPath(); ctx.ellipse(cx, bottomY + 1, 30, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // Base gradient
+    const bGrad = ctx.createLinearGradient(cx - 24, bottomY, cx + 24, bottomY);
+    bGrad.addColorStop(0, '#334155'); bGrad.addColorStop(0.5, '#64748b'); bGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = bGrad;
+    ctx.beginPath(); ctx.roundRect(cx - 24, bottomY - 9, 48, 9, 3); ctx.fill();
+    // Chimney
+    const cGrad = ctx.createLinearGradient(cx - 7, bottomY - 28, cx + 7, bottomY - 28);
+    cGrad.addColorStop(0, '#475569'); cGrad.addColorStop(0.45, '#94a3b8'); cGrad.addColorStop(1, '#334155');
+    ctx.fillStyle = cGrad; ctx.fillRect(cx - 7, bottomY - 28, 14, 19);
+    if (active) {
+      const f = Math.sin(anim.t * 22) * 3;
+      const f2 = Math.cos(anim.t * 17) * 2;
+      // Outer orange flame
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, bottomY - 28);
+      ctx.quadraticCurveTo(cx - 13, bottomY - 46, cx + f * 0.4, bottomY - 60 - f);
+      ctx.quadraticCurveTo(cx + 13, bottomY - 46, cx + 10, bottomY - 28);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.78)';
+      ctx.fill();
+      // Inner blue core
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, bottomY - 28);
+      ctx.quadraticCurveTo(cx - 6, bottomY - 38, cx + f2 * 0.3, bottomY - 46);
+      ctx.quadraticCurveTo(cx + 6, bottomY - 38, cx + 5, bottomY - 28);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.9)';
+      ctx.fill();
+    }
+  }
+
+  function drawGlassTube(cx, topY, tw, th, sol, fill, opts) {
+    const r = tw / 2, botY = topY + th, liqTop = topY + th * (1 - fill);
+    // Table shadow
+    ctx.fillStyle = 'rgba(15,23,42,0.12)';
+    ctx.beginPath(); ctx.ellipse(cx, botY + 3, r * 0.95, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Subtle glass back
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - r, topY);
+    ctx.lineTo(cx - r, botY - r);
+    ctx.arc(cx, botY - r, r, Math.PI, 0, true);
+    ctx.lineTo(cx + r, topY);
+    ctx.closePath();
+    const bgGrad = ctx.createLinearGradient(cx - r, topY, cx + r, topY);
+    bgGrad.addColorStop(0, 'rgba(226,232,240,0.55)');
+    bgGrad.addColorStop(0.3, 'rgba(255,255,255,0.65)');
+    bgGrad.addColorStop(1, 'rgba(203,213,225,0.45)');
+    ctx.fillStyle = bgGrad;
+    ctx.fill();
+    ctx.clip();
+
+    if (opts.gasCloud === 'dense_brown' && opts.prog > 0.05) {
+      const gGrad = ctx.createLinearGradient(cx, liqTop, cx, topY);
+      gGrad.addColorStop(0, `rgba(154, 52, 18, ${Math.min(0.75, opts.prog * 0.85)})`);
+      gGrad.addColorStop(1, `rgba(194, 65, 12, ${Math.min(0.28, opts.prog * 0.35)})`);
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(cx - r, topY, tw, liqTop - topY);
+    } else if (opts.gasCloud === 'mouth_brown' && opts.prog > 0.1) {
+      const gGrad = ctx.createLinearGradient(cx, topY, cx, topY + th * 0.3);
+      gGrad.addColorStop(0, `rgba(180, 83, 9, ${Math.min(0.48, opts.prog * 0.55)})`);
+      gGrad.addColorStop(1, 'rgba(180, 83, 9, 0)');
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(cx - r, topY, tw, th * 0.3);
+    }
+
+    // Layered liquid with ripple
+    const ripple = (opts.bubbles && opts.bubbles !== 'none' && opts.prog > 0.02) ? Math.sin(anim.t * 8) * 1.4 : 0;
+    const lGrad = ctx.createLinearGradient(cx - r, liqTop, cx + r, botY);
+    lGrad.addColorStop(0, `rgba(${Math.round(sol[0])},${Math.round(sol[1])},${Math.round(sol[2])},${(sol[3] * 0.88).toFixed(2)})`);
+    lGrad.addColorStop(1, `rgba(${Math.max(0, Math.round(sol[0] - 25))},${Math.max(0, Math.round(sol[1] - 25))},${Math.max(0, Math.round(sol[2] - 20))},${Math.min(0.95, sol[3] + 0.12).toFixed(2)})`);
+    ctx.fillStyle = lGrad;
+    ctx.fillRect(cx - r, liqTop + ripple, tw, botY - liqTop + 4);
+
+    // Meniscus highlight
+    ctx.beginPath();
+    ctx.ellipse(cx, liqTop + ripple, r, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fill();
+
+    // Metal piece with metallic gradient
+    const sc = opts.dissolve ? Math.max(0.15, 1 - opts.prog * 0.82) : 1;
+    if (opts.metal && sc > 0.16) {
+      const mColors = { Fe: ['#64748b', '#334155'], Cu: ['#ea8c55', '#9a3412'], Al: ['#f1f5f9', '#94a3b8'], Ag: ['#f8fafc', '#94a3b8'] };
+      const pair = mColors[opts.metal] || ['#94a3b8', '#475569'];
+      const mGrad = ctx.createLinearGradient(cx - 12 * sc, botY - 18, cx + 12 * sc, botY - 6);
+      mGrad.addColorStop(0, pair[0]); mGrad.addColorStop(1, pair[1]);
+      ctx.fillStyle = mGrad;
+      ctx.beginPath(); ctx.roundRect(cx - 12 * sc, botY - 17, 24 * sc, 11 * sc, 3); ctx.fill();
+      if (opts.oxideFilm && (!opts.dissolve || opts.prog < 0.35)) {
+        ctx.strokeStyle = opts.dissolve ? `rgba(148,163,184,${Math.max(0, 1 - opts.prog * 3)})` : '#94a3b8';
+        ctx.lineWidth = 2.8; ctx.stroke();
+      }
+    }
+
+    if (opts.bubbles && opts.bubbles !== 'none' && opts.prog > 0.02) {
+      const show = opts.bubbles === 'passivate' ? (opts.prog < 0.22) : true;
+      if (show) {
+        const cnt = opts.bubbles === 'passivate' ? 5 : 18;
+        for (let i = 0; i < cnt; i++) {
+          const seed = (i * 31.7 + anim.t * (1.05 + (i % 4) * 0.22)) % 1;
+          const bx = cx + Math.sin(i * 15 + anim.t * 4) * (r * 0.54);
+          const by = (botY - 14) - seed * (botY - 14 - liqTop);
+          const br = 1.6 + (i % 3) * 1.1;
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fillStyle = opts.bubbles === 'brown' ? 'rgba(180,83,9,0.55)' : 'rgba(255,255,255,0.88)';
+          ctx.fill();
+          ctx.strokeStyle = opts.bubbles === 'brown' ? 'rgba(124,45,18,0.5)' : 'rgba(148,163,184,0.45)';
+          ctx.lineWidth = 0.7; ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+
+    // Thick glass walls + specular shine + rim
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - r, topY);
+    ctx.lineTo(cx - r, botY - r);
+    ctx.arc(cx, botY - r, r, Math.PI, 0, true);
+    ctx.lineTo(cx + r, topY);
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.ellipse(cx, topY, r + 1.5, 4, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(cx - r + 6, topY + 12); ctx.lineTo(cx - r + 6, botY - r - 4);
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.stroke();
+  }
+
+  function drawTube1(w, h) {
+    const s = anim.sim; if (!s) return;
+    const p = anim.running ? anim.prog : 0;
+    const sol = [lerp(s.solStart[0], s.solEnd[0], p), lerp(s.solStart[1], s.solEnd[1], p), lerp(s.solStart[2], s.solEnd[2], p), lerp(s.solStart[3], s.solEnd[3], p)];
+    const th = Math.min(h * 0.66, 250), tw = Math.min(th * 0.30, 74);
+    if (s.burner) drawBurner(w / 2, h * 0.94, anim.running);
+    drawGlassTube(w / 2, s.burner ? h * 0.11 : h * 0.16, tw, th, sol, 0.54, {
+      metal: s.metal, bubbles: s.bubbles, gasCloud: s.gasCloud, dissolve: s.dissolve, oxideFilm: s.oxide || (s.bubbles === 'passivate' && p > 0.22), prog: p
+    });
+  }
+
+  function drawPlateLab(w, h) {
+    const ps = anim.plateSim; if (!ps) return;
+    const p = anim.running ? anim.prog : 0;
+    const lx = w * 0.28, rx = w * 0.72, baseY = h * 0.72, sw = Math.min(w * 0.40, 162);
+
+    // Metallic plate with coating
+    const pw = 40, ph = 94, plateBottom = baseY - 6;
+    const pGrad = ctx.createLinearGradient(lx - pw / 2, plateBottom - ph, lx + pw / 2, plateBottom);
+    pGrad.addColorStop(0, ps.plateCol); pGrad.addColorStop(0.5, '#cbd5e1'); pGrad.addColorStop(1, ps.plateCol);
+    ctx.fillStyle = pGrad;
+    ctx.beginPath(); ctx.roundRect(lx - pw / 2, plateBottom - ph, pw, ph, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,0.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    if (p > 0.04) {
+      const ch = ph * 0.72 * p;
+      ctx.fillStyle = ps.coatCol;
+      ctx.beginPath(); ctx.roundRect(lx - pw / 2 - 2.5, plateBottom - ch, pw + 5, ch, 3); ctx.fill();
+      // Granular metallic sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      for (let i = 0; i < 10; i++) {
+        const gx = lx - pw / 2 + 4 + ((i * 13) % (pw - 8));
+        const gy = plateBottom - 6 - ((i * 19) % Math.max(8, ch - 6));
+        ctx.fillRect(gx, gy, 2.5, 2.5);
+      }
+    }
+    ctx.fillStyle = '#0f172a'; ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`Пластинка (${ps.plateName})`, lx, plateBottom - ph - 12);
+
+    // Beaker with gradient solution and meniscus
+    const bw = Math.min(w * 0.34, 128), bh = Math.min(h * 0.46, 132), bx = rx - bw / 2, by = baseY - bh;
+    const sol = [lerp(ps.solStart[0], ps.solEnd[0], p), lerp(ps.solStart[1], ps.solEnd[1], p), lerp(ps.solStart[2], ps.solEnd[2], p), lerp(ps.solStart[3], ps.solEnd[3], p)];
+    const bSolGrad = ctx.createLinearGradient(bx, by + bh * 0.28, bx, baseY);
+    bSolGrad.addColorStop(0, `rgba(${Math.round(sol[0])},${Math.round(sol[1])},${Math.round(sol[2])},${(sol[3]*0.85).toFixed(2)})`);
+    bSolGrad.addColorStop(1, `rgba(${Math.max(0,Math.round(sol[0]-20))},${Math.max(0,Math.round(sol[1]-20))},${Math.max(0,Math.round(sol[2]-15))},${Math.min(0.95,sol[3]+0.1).toFixed(2)})`);
+    ctx.fillStyle = bSolGrad;
+    ctx.fillRect(bx + 2, by + bh * 0.28, bw - 4, bh * 0.72 - 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + 3, by + bh * 0.28); ctx.lineTo(bx + bw - 3, by + bh * 0.28); ctx.stroke();
+
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, baseY); ctx.lineTo(bx + bw, baseY); ctx.lineTo(bx + bw, by); ctx.stroke();
+    // Specular shine
+    ctx.beginPath(); ctx.moveTo(bx + 7, by + 10); ctx.lineTo(bx + 7, baseY - 8);
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 3.5; ctx.stroke();
+
+    ctx.fillStyle = '#0f172a'; ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Раствор соли', rx, by - 12);
+
+    const drawScale = (cx, title, val) => {
+      // Drop shadow
+      ctx.fillStyle = 'rgba(15,23,42,0.14)';
+      ctx.beginPath(); ctx.roundRect(cx - sw / 2 + 2, baseY + 4, sw, 50, 9); ctx.fill();
+      // Metal pan
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(cx - sw * 0.36, baseY - 4, sw * 0.72, 4);
+      // Body gradient
+      const sGrad = ctx.createLinearGradient(cx, baseY, cx, baseY + 50);
+      sGrad.addColorStop(0, '#475569'); sGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = sGrad; ctx.beginPath(); ctx.roundRect(cx - sw / 2, baseY, sw, 50, 9); ctx.fill();
+      // LCD
+      ctx.fillStyle = '#ecfdf5'; ctx.beginPath(); ctx.roundRect(cx - sw / 2 + 10, baseY + 9, sw - 20, 27, 4); ctx.fill();
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#065f46'; ctx.font = '800 15px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(val.toFixed(2).replace('.', ',') + ' г', cx, baseY + 28);
+      ctx.fillStyle = '#334155'; ctx.font = '700 11.5px sans-serif'; ctx.fillText(title, cx, baseY + 66);
+    };
+
+    const pMass = lerp(ps.plateInit, ps.plateFinal, p);
+    const sMass = lerp(ps.solInit, ps.solFinal, p);
+    drawScale(lx, 'Весы №1 (пластинка)', pMass);
+    drawScale(rx, 'Весы №2 (раствор)', sMass);
+
+    const diff = pMass - ps.plateInit;
+    ctx.fillStyle = Math.abs(diff) < 0.01 ? '#64748b' : (diff > 0 ? '#15803d' : '#dc2626');
+    ctx.font = '800 14px sans-serif';
+    ctx.fillText(Math.abs(diff) < 0.01 ? 'Δm = ?' : `Δm = ${diff > 0 ? '+' : ''}${diff.toFixed(2).replace('.', ',')} г`, lx, h * 0.14);
+  }
+
+  function drawParadoxPlates(w, h) {
+    const p = anim.running ? anim.prog : 0;
+    const baseY = h * 0.72, sw = Math.min(w * 0.36, 138);
+    const drawSide = (cx, label, col, delta) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.roundRect(cx - 18, baseY - 88, 36, 82, 5); ctx.fill();
+      if (p > 0.04) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(cx - 20, baseY - 68 * p - 6, 40, 68 * p);
+      }
+      ctx.fillStyle = '#0f172a'; ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(label, cx, baseY - 102);
+
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(cx - sw / 2, baseY, sw, 46, 8); ctx.fill();
+      ctx.fillStyle = '#ecfdf5'; ctx.fillRect(cx - sw / 2 + 8, baseY + 8, sw - 16, 24);
+      ctx.fillStyle = '#065f46'; ctx.font = '800 14px monospace';
+      ctx.fillText(`+${(delta * p).toFixed(2).replace('.', ',')} г`, cx, baseY + 25);
+    };
+    drawSide(w * 0.28, 'Fe в AgNO₃', '#475569', 1.60);
+    drawSide(w * 0.72, 'Cu в AgNO₃', '#c2592b', 1.52);
+  }
+
+  /* =========================================================
+     NAVIGATION & SHELL
+     ========================================================= */
+  function updateHeader() {
+    const total = Object.values(state.scores).reduce((a, b) => a + b, 0);
+    const maxTotal = Object.values(state.maxScores).reduce((a, b) => a + b, 0);
+    document.getElementById('scoreBadge').textContent = `Баллы: ${total} / ${maxTotal}`;
+    document.querySelectorAll('#navPills .nav-pill').forEach(p => {
+      const b = Number(p.dataset.block);
+      p.classList.toggle('active', state.screen === 'block' && state.currentBlock === b);
+      p.classList.toggle('done', !!state.completed[b]);
+    });
+  }
+
+  document.getElementById('navPills').addEventListener('click', (e) => {
+    const btn = e.target.closest('.nav-pill');
+    if (btn) openBlock(Number(btn.dataset.block));
+  });
+
+  function setupTwoCol(lTitle, lStep, rTitle, rStep) {
+    const ws = document.getElementById('workspace');
+    ws.className = 'workspace';
+    ws.innerHTML = `
+      <section class="panel">
+        <div class="panel-header">
+          <span class="font-extrabold text-slate-900">${lTitle}</span>
+          <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">${lStep}</span>
+        </div>
+        <div class="lab-stage"><canvas id="labCanvas"></canvas></div>
+        <div class="lab-log">
+          <span class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-extrabold text-xs flex items-center justify-center">i</span>
+          <span id="labLogText">Наблюдайте за прибором слева после проверки.</span>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header">
+          <span class="font-extrabold text-slate-900">${rTitle}</span>
+          <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full" id="rightStepBadge">${rStep}</span>
+        </div>
+        <div class="q-body" id="qBody"></div>
+      </section>
+    `;
+    canvas = document.getElementById('labCanvas');
+    ctx = canvas.getContext('2d');
+    resizeCanvas();
+    startLoop();
+  }
+
+  function renderStart() {
+    state.screen = 'start'; updateHeader();
+    const ws = document.getElementById('workspace');
+    ws.className = 'workspace single-col';
+    ws.innerHTML = `
+      <div class="bg-white border border-slate-300 rounded-2xl shadow-lg p-6 sm:p-8 max-w-3xl w-11/12 text-center flex flex-col gap-5">
+        <div class="text-2xl sm:text-3xl font-black text-blue-700">🔬 Финальный квест: ОВР, кислоты и пластинки</div>
+        <div class="text-slate-600 text-sm sm:text-base">Никаких скучных повторов и «пошаговых рельс». Только реальная проверка понимания химии.</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left text-xs sm:text-sm">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><b class="text-blue-700 block mb-1">1. Диагност</b>Найди ошибку в готовом решении.</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><b class="text-blue-700 block mb-1">2. Синтез</b>Собери условия реакции сам.</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><b class="text-blue-700 block mb-1">3. Парадоксы</b>2 опыта на глубокое понимание.</div>
+          <div class="bg-teal-50 border border-teal-200 rounded-xl p-3"><b class="text-teal-700 block mb-1">4. Детектив</b>Свободные задачи без подсказок!</div>
+        </div>
+        <div><button class="btn btn-primary px-8 py-3 text-base" id="startBtn">Начать квест →</button></div>
+      </div>
+    `;
+    document.getElementById('startBtn').onclick = () => openBlock(1);
+  }
+
+  function renderResults() {
+    state.screen = 'results'; updateHeader();
+    const total = Object.values(state.scores).reduce((a, b) => a + b, 0);
+    const maxTotal = Object.values(state.maxScores).reduce((a, b) => a + b, 0);
+    const ws = document.getElementById('workspace');
+    ws.className = 'workspace single-col';
+    ws.innerHTML = `
+      <div class="bg-white border border-slate-300 rounded-2xl shadow-lg p-6 sm:p-8 max-w-2xl w-11/12 text-center flex flex-col gap-5">
+        <div class="text-2xl sm:text-3xl font-black text-blue-700">🏆 Квест пройден!</div>
+        <div class="text-slate-700 text-lg">Результат: <b>${total} из ${maxTotal} баллов</b></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 border rounded-xl p-3"><div class="text-xs font-bold text-slate-500">1. Диагност</div><div class="text-xl font-black text-teal-700">${state.scores[1]}/${state.maxScores[1]}</div></div>
+          <div class="bg-slate-50 border rounded-xl p-3"><div class="text-xs font-bold text-slate-500">2. Синтез</div><div class="text-xl font-black text-teal-700">${state.scores[2]}/${state.maxScores[2]}</div></div>
+          <div class="bg-slate-50 border rounded-xl p-3"><div class="text-xs font-bold text-slate-500">3. Парадоксы</div><div class="text-xl font-black text-teal-700">${state.scores[3]}/${state.maxScores[3]}</div></div>
+          <div class="bg-slate-50 border rounded-xl p-3"><div class="text-xs font-bold text-slate-500">4. Детектив</div><div class="text-xl font-black text-teal-700">${state.scores[4]}/${state.maxScores[4]}</div></div>
+        </div>
+        <div><button class="btn btn-primary" id="restartBtn">Пройти заново</button></div>
+      </div>
+    `;
+    document.getElementById('restartBtn').onclick = () => {
+      state.scores = { 1:0, 2:0, 3:0, 4:0 };
+      state.completed = { 1:false, 2:false, 3:false, 4:false };
+      state.b1Idx = 0; state.b2Idx = 0; state.b3Idx = 0; state.b4Idx = 0;
+      openBlock(1);
+    };
+  }
+
+  function openBlock(n) {
+    state.screen = 'block'; state.currentBlock = n; updateHeader();
+    if (n === 1) initB1();
+    else if (n === 2) initB2();
+    else if (n === 3) initB3();
+    else if (n === 4) initB4();
+  }
+
+  /* =========================================================
+     BLOCK 1: ДИАГНОСТ
+     ========================================================= */
+  function initB1() {
+    const c = B1_CASES[state.b1Idx];
+    state.b1SelLine = null; state.b1SelReason = null; state.b1Checked = false;
+    state.b1ShufReasons = shuffle(c.reasons);
+    setupTwoCol('Проверка прибором', c.title, 'Блок 1. Ловушка диагноста', `Дело ${state.b1Idx + 1} / ${B1_CASES.length}`);
+    if (c.simMode === 'plate') { anim.mode = 'plate'; anim.plateSim = Object.assign({}, c.plateSim); }
+    else { anim.mode = 'tube1'; anim.sim = Object.assign({}, c.sim); }
+    anim.running = false; anim.prog = 0;
+    renderB1();
+  }
+
+  function renderB1() {
+    const c = B1_CASES[state.b1Idx];
+    const body = document.getElementById('qBody');
+    body.innerHTML = `
+      <div class="text-xs sm:text-sm text-slate-700 font-semibold">${c.intro}</div>
+      <div class="flex flex-col gap-1.5">
+        ${c.lines.map((line, i) => {
+          let cls = 'code-line';
+          if (state.b1Checked) {
+            if (i === c.errIdx) cls += ' is-error';
+            else if (state.b1SelLine === i) cls += ' is-user-miss';
+            else cls += ' is-ok';
+          } else if (state.b1SelLine === i) cls += ' selected';
+          const tag = state.b1Checked
+            ? (i === c.errIdx ? '<span class="ml-auto text-xs font-extrabold text-red-700">ОШИБКА</span>'
+              : (state.b1SelLine === i ? '<span class="ml-auto text-xs font-bold text-amber-700">Ваш выбор (верная строка)</span>' : ''))
+            : '';
+          return `<button class="${cls}" data-l="${i}" ${state.b1Checked?'disabled':''}><span>${line}</span>${tag}</button>`;
+        }).join('')}
+      </div>
+      <div>
+        <div class="text-xs font-bold uppercase text-slate-500 mb-1">Почему эта строка неверна?</div>
+        <div class="grid grid-cols-1 gap-1.5">
+          ${state.b1ShufReasons.map((r, i) => {
+            let cls = 'opt-btn';
+            if (state.b1Checked) { if (r.id === 'ok') cls += ' correct'; else if (state.b1SelReason === r.id) cls += ' wrong'; }
+            else if (state.b1SelReason === r.id) cls += ' selected';
+            return `<button class="${cls}" data-r="${r.id}" ${state.b1Checked?'disabled':''}><span class="opt-letter">${LETTERS[i]}</span><span>${r.text}</span></button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+        <div class="text-xs font-bold ${state.b1Checked ? ((state.b1SelLine===c.errIdx && state.b1SelReason==='ok')?'text-green-700':'text-red-600') : ''}">
+          ${state.b1Checked ? ((state.b1SelLine===c.errIdx && state.b1SelReason==='ok') ? '✓ Ошибка поймана!' : '✗ Смотрите выделенную красную строку.') : ''}
+        </div>
+        ${!state.b1Checked
+          ? `<button class="btn btn-teal" id="b1Chk" ${(state.b1SelLine===null||!state.b1SelReason)?'disabled':''}>🧪 Проверить опытом</button>`
+          : `<button class="btn btn-primary" id="b1Nxt">${state.b1Idx < B1_CASES.length - 1 ? 'Следующее дело →' : 'К Синтез-конструктору →'}</button>`}
+      </div>
+    `;
+    body.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { state.b1SelLine = Number(b.dataset.l); renderB1(); });
+    body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { state.b1SelReason = b.dataset.r; renderB1(); });
+    const chk = document.getElementById('b1Chk');
+    if (chk) chk.onclick = () => {
+      state.b1Checked = true;
+      if (state.b1SelLine === c.errIdx && state.b1SelReason === 'ok') state.scores[1]++;
+      updateHeader(); anim.running = true; anim.prog = 0;
+      document.getElementById('labLogText').textContent = c.log;
+      renderB1();
+    };
+    const nxt = document.getElementById('b1Nxt');
+    if (nxt) nxt.onclick = () => {
+      if (state.b1Idx < B1_CASES.length - 1) { state.b1Idx++; initB1(); }
+      else { state.completed[1] = true; openBlock(2); }
+    };
+  }
+
+  /* =========================================================
+     BLOCK 2: СИНТЕЗ-КОНСТРУКТОР
+     ========================================================= */
+  function initB2() {
+    const m = B2_MISSIONS[state.b2Idx];
+    state.b2Reagent = null; state.b2Conc = null; state.b2Temp = 'cold'; state.b2RunResult = null; state.b2Solved = false;
+    setupTwoCol('Реактор', m.title, 'Блок 2. Синтез-конструктор', `Миссия ${state.b2Idx + 1} / ${B2_MISSIONS.length}`);
+    anim.mode = 'tube1';
+    anim.sim = { metal: m.metal, solStart:[235,245,255,0.45], solEnd:[235,245,255,0.45], bubbles:'none', gasCloud:'none', burner:false, dissolve:false };
+    anim.running = false; anim.prog = 0;
+    renderB2();
+  }
+
+  function renderB2() {
+    const m = B2_MISSIONS[state.b2Idx];
+    const body = document.getElementById('qBody');
+    body.innerHTML = `
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800">${m.goal}</div>
+      <div class="grid grid-cols-1 gap-2.5">
+        <div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1">1. Реагент</div>
+          <div class="grid grid-cols-3 gap-2">
+            ${[['hcl','HCl'],['hno3','HNO₃'],['h2so4','H₂SO₄']].map(([id,lbl]) => `<button class="opt-btn ${state.b2Reagent===id?'selected':''}" data-r2="${id}" ${state.b2Solved?'disabled':''}>${lbl}</button>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1">2. Концентрация</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${[['dil','Разбавленная'],['conc','Концентрированная']].map(([id,lbl]) => `<button class="opt-btn ${state.b2Conc===id?'selected':''}" data-c2="${id}" ${state.b2Solved?'disabled':''}>${lbl}</button>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-1">3. Температура</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${[['cold','Холодная'],['hot','Нагревание (t°)']].map(([id,lbl]) => `<button class="opt-btn ${state.b2Temp===id?'selected':''}" data-t2="${id}" ${state.b2Solved?'disabled':''}>${lbl}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+        <div class="text-xs font-bold ${state.b2RunResult ? (state.b2RunResult.ok ? 'text-green-700' : 'text-red-600') : ''}">${state.b2RunResult ? state.b2RunResult.msg : ''}</div>
+        ${!state.b2Solved
+          ? `<button class="btn btn-teal" id="b2Run" ${(!state.b2Reagent||!state.b2Conc)?'disabled':''}>▶ Запустить реакцию</button>`
+          : `<button class="btn btn-primary" id="b2Nxt">${state.b2Idx < B2_MISSIONS.length - 1 ? 'Следующая миссия →' : 'К Парадоксам →'}</button>`}
+      </div>
+    `;
+    body.querySelectorAll('[data-r2]').forEach(b => b.onclick = () => { state.b2Reagent = b.dataset.r2; renderB2(); });
+    body.querySelectorAll('[data-c2]').forEach(b => b.onclick = () => { state.b2Conc = b.dataset.c2; renderB2(); });
+    body.querySelectorAll('[data-t2]').forEach(b => b.onclick = () => { state.b2Temp = b.dataset.t2; renderB2(); });
+    const run = document.getElementById('b2Run');
+    if (run) run.onclick = () => {
+      const res = m.evaluate(state.b2Reagent, state.b2Conc, state.b2Temp);
+      state.b2RunResult = res;
+      if (res.ok) { state.b2Solved = true; state.scores[2]++; updateHeader(); }
+      anim.sim = res.sim; anim.running = true; anim.prog = 0;
+      document.getElementById('labLogText').textContent = res.msg;
+      renderB2();
+    };
+    const nxt = document.getElementById('b2Nxt');
+    if (nxt) nxt.onclick = () => {
+      if (state.b2Idx < B2_MISSIONS.length - 1) { state.b2Idx++; initB2(); }
+      else { state.completed[2] = true; openBlock(3); }
+    };
+  }
+
+  /* =========================================================
+     BLOCK 3: ПАРАДОКСЫ
+     ========================================================= */
+  function initB3() {
+    const p = B3_PARADOXES[state.b3Idx];
+    state.b3Sel = null; state.b3Checked = false; state.b3ShufOpts = shuffle(p.opts);
+    setupTwoCol('Опытная установка', p.title, 'Блок 3. Экспериментальные парадоксы', `Опыт ${state.b3Idx + 1} / ${B3_PARADOXES.length}`);
+    if (p.mode === 'paradox_plates') anim.mode = 'paradox_plates';
+    else { anim.mode = 'tube1'; anim.sim = Object.assign({}, p.sim); }
+    anim.running = false; anim.prog = 0;
+    renderB3();
+  }
+
+  function renderB3() {
+    const p = B3_PARADOXES[state.b3Idx];
+    const body = document.getElementById('qBody');
+    body.innerHTML = `
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-slate-900 font-semibold">${p.desc}</div>
+      <div class="grid grid-cols-1 gap-2">
+        ${state.b3ShufOpts.map((o, i) => {
+          let c = 'opt-btn';
+          if (state.b3Checked) { if (o.id === p.correctId) c += ' correct'; else if (state.b3Sel === o.id) c += ' wrong'; }
+          else if (state.b3Sel === o.id) c += ' selected';
+          return `<button class="${c}" data-p3="${o.id}" ${state.b3Checked?'disabled':''}><span class="opt-letter">${LETTERS[i]}</span><span>${o.text}</span></button>`;
+        }).join('')}
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+        <div class="text-xs font-bold ${state.b3Checked ? (state.b3Sel===p.correctId?'text-green-700':'text-red-600') : ''}">${state.b3Checked ? (state.b3Sel===p.correctId?'✓ Верный прогноз!':'✗ Посмотрите на результат опыта.') : ''}</div>
+        ${!state.b3Checked
+          ? `<button class="btn btn-teal" id="b3Chk" ${!state.b3Sel?'disabled':''}>🧪 Проверить опытом</button>`
+          : `<button class="btn btn-primary" id="b3Nxt">${state.b3Idx < B3_PARADOXES.length - 1 ? 'Следующий парадокс →' : 'К Детективу (пластинки) →'}</button>`}
+      </div>
+    `;
+    body.querySelectorAll('[data-p3]').forEach(b => b.onclick = () => { state.b3Sel = b.dataset.p3; renderB3(); });
+    const chk = document.getElementById('b3Chk');
+    if (chk) chk.onclick = () => {
+      state.b3Checked = true;
+      if (state.b3Sel === p.correctId) state.scores[3]++;
+      updateHeader(); anim.running = true; anim.prog = 0;
+      document.getElementById('labLogText').textContent = p.log;
+      renderB3();
+    };
+    const nxt = document.getElementById('b3Nxt');
+    if (nxt) nxt.onclick = () => {
+      if (state.b3Idx < B3_PARADOXES.length - 1) { state.b3Idx++; initB3(); }
+      else { state.completed[3] = true; openBlock(4); }
+    };
+  }
+
+  /* =========================================================
+     BLOCK 4: ДЕТЕКТИВ БЕЗ ПОДСКАЗОК (СВОБОДНЫЕ ЗАДАЧИ)
+     ========================================================= */
+  function initB4() {
+    const d = B4_DETECTIVE[state.b4Idx];
+    state.b4Dir = null; state.b4Input = ''; state.b4El = null; state.b4Checked = false; state.b4Ok = false; state.b4Msg = '';
+    setupTwoCol('Двойные электронные весы', d.title, 'Блок 4. Детектив без подсказок', `Дело ${state.b4Idx + 1} / ${B4_DETECTIVE.length}`);
+    anim.mode = 'plate'; anim.plateSim = Object.assign({}, d.sim); anim.running = false; anim.prog = 0;
+    document.getElementById('labLogText').textContent = d.masses;
+    renderB4();
+  }
+
+  function renderB4() {
+    const d = B4_DETECTIVE[state.b4Idx];
+    const body = document.getElementById('qBody');
+
+    const ansHtml = d.type === 'number'
+      ? `<div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <span class="font-bold text-xs sm:text-sm text-slate-600">Финальный ответ:</span>
+          <input type="text" inputmode="decimal" id="b4Inp" class="num-input ${state.b4Checked ? (state.b4Ok?'ok':'err') : ''}" value="${state.b4Input}" placeholder="0,00" ${state.b4Checked?'disabled':''}>
+          <span class="font-extrabold">${d.unit}</span>
+        </div>`
+      : `<div class="grid grid-cols-4 gap-2">
+          ${d.elements.map(el => {
+            let c = 'el-card';
+            if (state.b4Checked) { if (el.sym === d.correctEl) c += ' correct'; else if (state.b4El === el.sym) c += ' wrong'; }
+            else if (state.b4El === el.sym) c += ' selected';
+            return `<button class="${c}" data-b4el="${el.sym}" ${state.b4Checked?'disabled':''}><div class="text-lg font-black text-blue-700">${el.sym}</div><div class="text-[11px] font-bold">${el.name}</div><div class="text-[10px] font-mono text-slate-500">${el.mass}</div></button>`;
+          }).join('')}
+        </div>`;
+
+    body.innerHTML = `
+      <div class="flex flex-col gap-1">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-2 text-xs sm:text-sm text-slate-800">${d.statement}</div>
+        <div class="text-center font-mono font-bold text-xs bg-slate-100 rounded-lg py-1">${d.eq}</div>
+      </div>
+
+      <div class="scratch-wrap">
+        <div class="scratch-bar">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-extrabold text-slate-500 uppercase mr-1">Решение:</span>
+            <button class="scratch-tab ${state.b4ScratchMode==='text'?'active':''}" id="tabText">⌨ Печать</button>
+            <button class="scratch-tab ${state.b4ScratchMode==='draw'?'active':''}" id="tabDraw">✍ Рукопись</button>
+          </div>
+          ${state.b4ScratchMode==='draw' ? `
+            <div class="flex items-center gap-1.5">
+              <button class="color-dot ${state.b4DrawTool==='pen'&&state.b4DrawColor==='#1e293b'?'active':''}" style="background:#1e293b" data-col="#1e293b"></button>
+              <button class="color-dot ${state.b4DrawTool==='pen'&&state.b4DrawColor==='#1d4ed8'?'active':''}" style="background:#1d4ed8" data-col="#1d4ed8"></button>
+              <button class="color-dot ${state.b4DrawTool==='pen'&&state.b4DrawColor==='#dc2626'?'active':''}" style="background:#dc2626" data-col="#dc2626"></button>
+              <button class="scratch-tab ${state.b4DrawTool==='eraser'?'active':''}" id="btnEraser">Ластик</button>
+              <button class="scratch-tab" id="btnClearDraw">Очистить</button>
+            </div>` : `<button class="scratch-tab" id="btnClearText">Очистить</button>`}
+        </div>
+        ${state.b4ScratchMode==='text'
+          ? `<textarea id="b4Note" class="scratch-text" placeholder="Записывайте ход решения здесь (формулы, действия, промежуточные ответы)...">${state.b4Notes[state.b4Idx] || ''}</textarea>`
+          : `<div class="scratch-canvas-box"><canvas id="drawCanvas"></canvas></div>`}
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold uppercase text-slate-500">Знак Δm:</span>
+          <button class="btn btn-outline py-1 px-2.5 text-xs ${state.b4Dir==='up'?'border-blue-600 bg-blue-50 text-blue-700':''}" id="dirUp" ${state.b4Checked?'disabled':''}>↑ Увеличилась</button>
+          <button class="btn btn-outline py-1 px-2.5 text-xs ${state.b4Dir==='down'?'border-blue-600 bg-blue-50 text-blue-700':''}" id="dirDown" ${state.b4Checked?'disabled':''}>↓ Уменьшилась</button>
+          <button class="text-xs font-bold text-teal-700 underline cursor-pointer ml-auto" id="toggleCalc">${state.b4CalcOpen ? 'Скрыть калькулятор' : '🧮 Калькулятор'}</button>
+        </div>
+        ${state.b4CalcOpen ? `
+          <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-lg">
+            <input type="text" id="calcExpr" class="flex-1 px-2 py-1 text-xs font-mono border rounded bg-white" placeholder="напр. 7.18 / (207.2 - 63.55)" value="${state.b4CalcExpr}">
+            <button class="btn btn-primary py-1 px-3 text-xs" id="calcEq">=</button>
+            <span class="text-xs font-mono font-bold text-teal-800 min-w-[60px]">${state.b4CalcRes}</span>
+          </div>` : ''}
+        ${ansHtml}
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200">
+        <div class="text-xs font-bold ${state.b4Checked ? (state.b4Ok?'text-green-700':'text-red-600') : ''}">${state.b4Msg}</div>
+        ${!state.b4Checked
+          ? `<button class="btn btn-teal py-1.5 px-4 text-xs sm:text-sm" id="b4Chk">Стресс-тест опытом</button>`
+          : `<button class="btn btn-primary py-1.5 px-4 text-xs sm:text-sm" id="b4Nxt">${state.b4Idx < B4_DETECTIVE.length - 1 ? 'Следующее дело →' : 'Итоги квеста 🏆'}</button>`}
+      </div>
+    `;
+
+    const tabText = document.getElementById('tabText'), tabDraw = document.getElementById('tabDraw');
+    if (tabText) tabText.onclick = () => { state.b4ScratchMode = 'text'; renderB4(); };
+    if (tabDraw) tabDraw.onclick = () => { state.b4ScratchMode = 'draw'; renderB4(); };
+    const noteEl = document.getElementById('b4Note');
+    if (noteEl) noteEl.oninput = () => { state.b4Notes[state.b4Idx] = noteEl.value; };
+    const clrText = document.getElementById('btnClearText');
+    if (clrText) clrText.onclick = () => { state.b4Notes[state.b4Idx] = ''; renderB4(); };
+
+    // Handwritten canvas wiring
+    const dCanvas = document.getElementById('drawCanvas');
+    if (dCanvas) {
+      const box = dCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dCanvas.width = Math.max(10, Math.floor(box.width * dpr));
+      dCanvas.height = Math.max(10, Math.floor(box.height * dpr));
+      const dCtx = dCanvas.getContext('2d');
+      dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dCtx.lineCap = 'round'; dCtx.lineJoin = 'round';
+
+      let drawing = false;
+      const getPt = (e) => {
+        const r = dCanvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: t.clientX - r.left, y: t.clientY - r.top };
+      };
+      const start = (e) => { e.preventDefault(); drawing = true; const p = getPt(e); dCtx.beginPath(); dCtx.moveTo(p.x, p.y); };
+      const move = (e) => {
+        if (!drawing) return; e.preventDefault();
+        const p = getPt(e);
+        if (state.b4DrawTool === 'eraser') {
+          dCtx.globalCompositeOperation = 'destination-out';
+          dCtx.lineWidth = 14;
+        } else {
+          dCtx.globalCompositeOperation = 'source-over';
+          dCtx.strokeStyle = state.b4DrawColor;
+          dCtx.lineWidth = 2.2;
+        }
+        dCtx.lineTo(p.x, p.y); dCtx.stroke();
+      };
+      const end = () => { drawing = false; };
+      dCanvas.addEventListener('mousedown', start);
+      dCanvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      dCanvas.addEventListener('touchstart', start, { passive: false });
+      dCanvas.addEventListener('touchmove', move, { passive: false });
+      dCanvas.addEventListener('touchend', end);
+
+      body.querySelectorAll('[data-col]').forEach(dot => dot.onclick = () => {
+        state.b4DrawColor = dot.dataset.col; state.b4DrawTool = 'pen';
+        body.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        const er = document.getElementById('btnEraser'); if (er) er.classList.remove('active');
+      });
+      const er = document.getElementById('btnEraser');
+      if (er) er.onclick = () => { state.b4DrawTool = 'eraser'; er.classList.add('active'); };
+      const clrD = document.getElementById('btnClearDraw');
+      if (clrD) clrD.onclick = () => dCtx.clearRect(0, 0, box.width, box.height);
+    }
+
+    const up = document.getElementById('dirUp'), dn = document.getElementById('dirDown');
+    if (up) up.onclick = () => { state.b4Dir = 'up'; renderB4(); };
+    if (dn) dn.onclick = () => { state.b4Dir = 'down'; renderB4(); };
+    body.querySelectorAll('[data-b4el]').forEach(b => b.onclick = () => { state.b4El = b.dataset.b4el; renderB4(); });
+    const inp = document.getElementById('b4Inp');
+    if (inp) inp.oninput = () => { state.b4Input = inp.value; };
+    document.getElementById('toggleCalc').onclick = () => { state.b4CalcOpen = !state.b4CalcOpen; renderB4(); };
+    const ce = document.getElementById('calcExpr'), eq = document.getElementById('calcEq');
+    if (ce && eq) {
+      ce.oninput = () => { state.b4CalcExpr = ce.value; };
+      eq.onclick = () => {
+        try {
+          const safe = state.b4CalcExpr.replace(/,/g, '.').replace(/[^0-9+\-*/().\s]/g, '');
+          const r = Function('"use strict"; return (' + safe + ')')();
+          state.b4CalcRes = Number.isFinite(r) ? r.toFixed(4).replace('.', ',') : 'ошибка';
+        } catch (e) { state.b4CalcRes = 'ошибка'; }
+        renderB4();
+      };
+    }
+
+    const chk = document.getElementById('b4Chk');
+    if (chk) chk.onclick = () => {
+      if (!state.b4Dir) { state.b4Msg = 'Сначала выберите знак ↑ или ↓.'; renderB4(); return; }
+      let ok = (state.b4Dir === d.correctDir);
+      if (d.type === 'number') {
+        const v = parseFloat(state.b4Input.trim().replace(',', '.'));
+        if (isNaN(v)) { state.b4Msg = 'Введите число в поле ответа.'; renderB4(); return; }
+        ok = ok && Math.abs(v - d.answer) <= d.tol;
+      } else {
+        if (!state.b4El) { state.b4Msg = 'Выберите металл X.'; renderB4(); return; }
+        ok = ok && (state.b4El === d.correctEl);
+      }
+      state.b4Checked = true; state.b4Ok = ok;
+      if (ok) { state.scores[4]++; state.b4Msg = '✓ Блестяще! Весы подтвердили ваш расчет.'; }
+      else {
+        state.b4Msg = state.b4Dir !== d.correctDir
+          ? '✗ Неверный знак Δm! Смотрите на весы слева.'
+          : (d.type === 'number' ? `✗ Не сошлось. Верный ответ: ${String(d.answer).replace('.', ',')} %` : `✗ Не тот металл. Верный: ${d.correctEl}`);
+      }
+      updateHeader(); anim.running = true; anim.prog = 0;
+      renderB4();
+    };
+
+    const nxt = document.getElementById('b4Nxt');
+    if (nxt) nxt.onclick = () => {
+      if (state.b4Idx < B4_DETECTIVE.length - 1) { state.b4Idx++; initB4(); }
+      else { state.completed[4] = true; renderResults(); }
+    };
+  }
+
+  window.onload = function() { renderStart(); };
+})();
+</script>
+</body>
+</html>
